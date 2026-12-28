@@ -1,0 +1,650 @@
+lab:
+  title: '[NET][CISCO] BGP RIB-Failure'
+  version: 0.3.0
+  notes: ''
+  description: A company connects site A (AS 65010) and site B (AS 65020) through a provider (AS 65000) and a private OSPF link. Final configuration, using network backdoor and bgp suppress-inactive.
+nodes:
+- id: n0
+  label: CORE-A
+  node_definition: iol-xe
+  x: -450
+  y: 0
+  configuration: |
+    hostname CORE-A
+    !
+    no ip domain lookup
+    !
+    interface Loopback0
+     description Router ID and iBGP session
+     ip address 2.2.2.2 255.255.255.255
+     ip ospf 1 area 0
+    !
+    interface Loopback1
+     description Site A LAN
+     ip address 10.10.0.1 255.255.255.0
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+    !
+    interface Ethernet0/0
+     description to EDGE-A
+     ip address 10.0.11.2 255.255.255.252
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+     no shutdown
+    !
+    router ospf 1
+     router-id 2.2.2.2
+    !
+    router bgp 65010
+     bgp router-id 2.2.2.2
+     bgp log-neighbor-changes
+     neighbor 1.1.1.1 remote-as 65010
+     neighbor 1.1.1.1 description EDGE-A
+     neighbor 1.1.1.1 update-source Loopback0
+    !
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+- id: n1
+  label: EDGE-A
+  node_definition: iol-xe
+  x: -100
+  y: 0
+  configuration: |
+    hostname EDGE-A
+    !
+    no ip domain lookup
+    !
+    interface Loopback0
+     description Router ID and iBGP session
+     ip address 1.1.1.1 255.255.255.255
+     ip ospf 1 area 0
+    !
+    interface Ethernet0/0
+     description to CORE-A
+     ip address 10.0.11.1 255.255.255.252
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+     no shutdown
+    !
+    interface Ethernet0/1
+     description to PROVIDER
+     ip address 172.16.1.2 255.255.255.252
+     no shutdown
+    !
+    interface Ethernet0/2
+     description private link to EDGE-B
+     ip address 10.0.12.1 255.255.255.252
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+     no shutdown
+    !
+    interface Ethernet0/3
+     description to PARTNER
+     ip address 172.16.13.1 255.255.255.252
+     no shutdown
+    !
+    router ospf 1
+     router-id 1.1.1.1
+    !
+    router bgp 65010
+     bgp router-id 1.1.1.1
+     bgp log-neighbor-changes
+     bgp suppress-inactive
+     network 10.10.0.0 mask 255.255.255.0
+     network 10.20.0.0 mask 255.255.255.0 backdoor
+     neighbor 2.2.2.2 remote-as 65010
+     neighbor 2.2.2.2 description CORE-A
+     neighbor 2.2.2.2 update-source Loopback0
+     neighbor 2.2.2.2 next-hop-self
+     neighbor 172.16.1.1 remote-as 65000
+     neighbor 172.16.1.1 description PROVIDER
+     neighbor 172.16.13.2 remote-as 65030
+     neighbor 172.16.13.2 description PARTNER
+    !
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+- id: n2
+  label: PROVIDER
+  node_definition: iol-xe
+  x: 300
+  y: -250
+  configuration: |
+    hostname PROVIDER
+    !
+    no ip domain lookup
+    !
+    interface Loopback1
+     description Hosted service
+     ip address 10.40.0.1 255.255.255.0
+    !
+    interface Ethernet0/0
+     description to EDGE-A
+     ip address 172.16.1.1 255.255.255.252
+     no shutdown
+    !
+    interface Ethernet0/1
+     description to EDGE-B
+     ip address 172.16.2.1 255.255.255.252
+     no shutdown
+    !
+    interface Ethernet0/2
+     description to PARTNER
+     ip address 172.16.3.1 255.255.255.252
+     no shutdown
+    !
+    router bgp 65000
+     bgp router-id 10.255.0.40
+     bgp log-neighbor-changes
+     network 10.40.0.0 mask 255.255.255.0
+     neighbor 172.16.1.2 remote-as 65010
+     neighbor 172.16.1.2 description EDGE-A
+     neighbor 172.16.2.2 remote-as 65020
+     neighbor 172.16.2.2 description EDGE-B
+     neighbor 172.16.3.2 remote-as 65030
+     neighbor 172.16.3.2 description PARTNER
+    !
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+- id: n3
+  label: EDGE-B
+  node_definition: iol-xe
+  x: 700
+  y: 0
+  configuration: |
+    hostname EDGE-B
+    !
+    no ip domain lookup
+    !
+    interface Loopback1
+     description Site B LAN
+     ip address 10.20.0.1 255.255.255.0
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+    !
+    interface Ethernet0/0
+     description to PROVIDER
+     ip address 172.16.2.2 255.255.255.252
+     no shutdown
+    !
+    interface Ethernet0/1
+     description private link to EDGE-A
+     ip address 10.0.12.2 255.255.255.252
+     ip ospf network point-to-point
+     ip ospf 1 area 0
+     no shutdown
+    !
+    router ospf 1
+     router-id 10.255.0.20
+    !
+    router bgp 65020
+     bgp router-id 10.255.0.20
+     bgp log-neighbor-changes
+     network 10.10.0.0 mask 255.255.255.0 backdoor
+     network 10.20.0.0 mask 255.255.255.0
+     neighbor 172.16.2.1 remote-as 65000
+     neighbor 172.16.2.1 description PROVIDER
+    !
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+- id: n4
+  label: PARTNER
+  node_definition: iol-xe
+  x: 300
+  y: 300
+  configuration: |
+    hostname PARTNER
+    !
+    no ip domain lookup
+    !
+    interface Loopback1
+     description Partner LAN
+     ip address 10.30.0.1 255.255.255.0
+    !
+    interface Ethernet0/0
+     description to EDGE-A
+     ip address 172.16.13.2 255.255.255.252
+     no shutdown
+    !
+    interface Ethernet0/1
+     description to PROVIDER
+     ip address 172.16.3.2 255.255.255.252
+     no shutdown
+    !
+    route-map FROM-EDGE-A permit 10
+     set local-preference 200
+    !
+    router bgp 65030
+     bgp router-id 10.255.0.30
+     bgp log-neighbor-changes
+     network 10.30.0.0 mask 255.255.255.0
+     neighbor 172.16.13.1 remote-as 65010
+     neighbor 172.16.13.1 description EDGE-A
+     neighbor 172.16.13.1 route-map FROM-EDGE-A in
+     neighbor 172.16.3.1 remote-as 65000
+     neighbor 172.16.3.1 description PROVIDER
+    !
+    line con 0
+     exec-timeout 0 0
+     logging synchronous
+    !
+    end
+  interfaces:
+  - id: i0
+    label: Ethernet0/0
+    slot: 0
+    type: physical
+  - id: i1
+    label: Ethernet0/1
+    slot: 1
+    type: physical
+  - id: i2
+    label: Ethernet0/2
+    slot: 2
+    type: physical
+  - id: i3
+    label: Ethernet0/3
+    slot: 3
+    type: physical
+links:
+- id: l0
+  n1: n0
+  i1: i0
+  n2: n1
+  i2: i0
+- id: l1
+  n1: n1
+  i1: i1
+  n2: n2
+  i2: i0
+- id: l2
+  n1: n1
+  i1: i2
+  n2: n3
+  i2: i1
+- id: l3
+  n1: n1
+  i1: i3
+  n2: n4
+  i2: i0
+- id: l4
+  n1: n2
+  i1: i1
+  n2: n3
+  i2: i0
+- id: l5
+  n1: n2
+  i1: i2
+  n2: n4
+  i2: i1
+annotations:
+- type: rectangle
+  x1: -570
+  y1: -140
+  x2: 600
+  y2: 270
+  color: '#FFE9E9'
+  border_color: '#D2D2D2'
+  border_style: solid
+  border_radius: 0
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: -560
+  y1: -130
+  text_content: SITE A  AS 65010
+  text_font: monospace
+  text_size: 14
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#000000'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: rectangle
+  x1: 180
+  y1: -390
+  x2: 250
+  y2: 220
+  color: '#E9FEFF'
+  border_color: '#D2D2D2'
+  border_style: solid
+  border_radius: 0
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 190
+  y1: -380
+  text_content: |-
+    PROVIDER
+    AS 65000
+  text_font: monospace
+  text_size: 14
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#000000'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: rectangle
+  x1: 580
+  y1: -140
+  x2: 250
+  y2: 270
+  color: '#E9FFE9'
+  border_color: '#D2D2D2'
+  border_style: solid
+  border_radius: 0
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 590
+  y1: -130
+  text_content: SITE B  AS 65020
+  text_font: monospace
+  text_size: 14
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#000000'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: rectangle
+  x1: 180
+  y1: 190
+  x2: 250
+  y2: 220
+  color: '#F8E9FF'
+  border_color: '#D2D2D2'
+  border_style: solid
+  border_radius: 0
+  thickness: 1
+  rotation: 0
+  z_index: 0
+- type: text
+  x1: 190
+  y1: 200
+  text_content: |-
+    PARTNER
+    AS 65030
+  text_font: monospace
+  text_size: 14
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#000000'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: -540
+  y1: 50
+  text_content: |-
+    Lo0:2.2.2.2/32
+    Lo1:10.10.0.1/24
+  text_font: monospace
+  text_size: 11
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#FE9494'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: -190
+  y1: 50
+  text_content: Lo0:1.1.1.1/32
+  text_font: monospace
+  text_size: 11
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#FE9494'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 230
+  y1: -205
+  text_content: Lo1:10.40.0.1/24
+  text_font: monospace
+  text_size: 11
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#FE9494'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 640
+  y1: 50
+  text_content: Lo1:10.20.0.1/24
+  text_font: monospace
+  text_size: 11
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#FE9494'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 230
+  y1: 350
+  text_content: Lo1:10.30.0.1/24
+  text_font: monospace
+  text_size: 11
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#FE9494'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: -365
+  y1: -30
+  text_content: |-
+    .2 10.0.11.0/30 .1
+    OSPF + iBGP
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 106
+  y1: -39
+  text_content: |-
+    .1  10.0.12.0/30  .2
+    private link, OSPF
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 30
+  y1: -190
+  text_content: |-
+    172.16.1.0/30
+    EDGE-A .2  PROV .1
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 500
+  y1: -190
+  text_content: |-
+    172.16.2.0/30
+    PROV .1  EDGE-B .2
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 20
+  y1: 150
+  text_content: |-
+    172.16.13.0/30
+    EDGE-A .1  PART .2
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
+- type: text
+  x1: 312
+  y1: 74
+  text_content: |-
+    172.16.3.0/30
+    PROV .1  PART .2
+  text_font: monospace
+  text_size: 10
+  text_unit: pt
+  text_bold: false
+  text_italic: false
+  color: '#808080FF'
+  border_color: '#00000000'
+  border_style: solid
+  thickness: 1
+  rotation: 0
+  z_index: 2
